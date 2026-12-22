@@ -46,7 +46,7 @@ Aynı adresi Chrome, Edge ya da Firefox'ta aç. Chrome/Edge'de adres çubuğunda
 ## Geliştirme
     npm install
     npm run dev          # http://localhost:5173
-    npx vitest run       # 332 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
+    npx vitest run       # 333 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
     npm run build
 
 ## Yapı

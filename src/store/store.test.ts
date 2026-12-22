@@ -4,6 +4,7 @@ import { HISTORY_LIMIT } from './persist'
 import { parseBackup, BackupError } from './schema'
 import { defaultData } from '../data/defaults'
 import { CATALOG, activeTeams, resolveTeams } from '../data/catalog'
+import { tournamentName } from '../lib/eventDate'
 import type { AppData } from '../types'
 
 describe('store', () => {
@@ -114,6 +115,16 @@ describe('store', () => {
       st().replaceAll(old)
       expect(matches()[0]).toMatchObject({ teamA, teamB })
     })
+  })
+
+  it('turnuva tarihi: önce açılan 2 Ocak 2027, sonrası kendi günü; eski kayıt düzelir', () => {
+    expect(tournamentName(new Date(2026, 11, 22).getTime())).toBe('Turnuva · 2 Ocak 2027')
+    expect(tournamentName(new Date(2027, 0, 2, 22).getTime())).toBe('Turnuva · 2 Ocak 2027')
+    expect(tournamentName(new Date(2027, 1, 6).getTime())).toBe('Turnuva · 6 Şubat 2027')
+    const old = { id: 't', name: 'Turnuva · 22 Aralık 2026', createdAt: new Date(2026, 11, 22).getTime(), rounds: [] }
+    const d = parseBackup(JSON.stringify({ ...defaultData(), tournament: old, archive: [old] }))
+    expect(d.tournament!.name).toBe('Turnuva · 2 Ocak 2027')
+    expect(d.archive[0].name).toBe(old.name)
   })
 
   it('v1 → v2: havuz ayarları, eklenen takımlar ve çekilmiş maçlar korunur', () => {

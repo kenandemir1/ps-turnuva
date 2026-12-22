@@ -4,6 +4,7 @@ import { activeTeams, catalogTeam, resolveTeams, slug } from '../data/catalog'
 import { MAX_TEAMS, type AppData, type Side, type Team, type TeamId } from '../types'
 import { createRound, drawTeams, isRoundComplete, keepDrawnTeams, lastSitter } from '../lib/fixture'
 import { uid } from '../lib/random'
+import { tournamentName } from '../lib/eventDate'
 import { HISTORY_LIMIT, clearPersisted, loadPersisted, savePersisted } from './persist'
 import { clearSnapshots } from './snapshots'
 import { publish } from './sync'
@@ -46,9 +47,6 @@ interface StoreState {
   /** Süren turnuvayı arşive koymadan siler; oyuncular ve havuz kalır */
   discardTournament: () => void
 }
-
-const turkishDate = () =>
-  new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Takımın kayıttaki hali; katalog takımına ilk kez dokunuluyorsa kayda ekler. */
 function editableTeam(d: AppData, id: TeamId): Team | undefined {
@@ -172,7 +170,7 @@ export const useStore = create<StoreState>((set, getState) => {
         d.stakeConfirmed = true
         d.tournament = {
           id: uid(),
-          name: `Turnuva · ${turkishDate()}`,
+          name: tournamentName(Date.now()),
           createdAt: Date.now(),
           rounds: [createRound(d.players.map((p) => p.id), 0)],
         }

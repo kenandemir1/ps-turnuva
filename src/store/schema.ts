@@ -1,5 +1,6 @@
 import { APP_ID, SCHEMA_VERSION, type AppData, type Team } from '../types'
 import { catalogTeam } from '../data/catalog'
+import { EVENT_DATE, tournamentName } from '../lib/eventDate'
 
 /**
  * Eski kayıtları güncel şemaya yükseltir.
@@ -17,6 +18,9 @@ export function migrate(d: AppData): AppData {
       return t.rating === undefined || t.rating === c.rating ? base : { ...base, rating: t.rating }
     })
   }
+  // Turnuva gecesinden önce açılmış, süren turnuvanın tarihini düzelt (arşive dokunma)
+  if (out.tournament && out.tournament.createdAt < EVENT_DATE.getTime())
+    out.tournament = { ...out.tournament, name: tournamentName(out.tournament.createdAt) }
   out.version = SCHEMA_VERSION
   return out
 }
