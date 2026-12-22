@@ -1,7 +1,8 @@
 import { create } from 'zustand'
-import { defaultData, slug } from '../data/defaults'
-import { MAX_TEAMS, type AppData, type Side, type Team } from '../types'
-import { createRound, isRoundComplete, lastSitter } from '../lib/fixture'
+import { defaultData } from '../data/defaults'
+import { activeTeams, catalogTeam, resolveTeams, slug } from '../data/catalog'
+import { MAX_TEAMS, type AppData, type Side, type Team, type TeamId } from '../types'
+import { createRound, drawTeams, isRoundComplete, keepDrawnTeams, lastSitter } from '../lib/fixture'
 import { uid } from '../lib/random'
 import { HISTORY_LIMIT, loadPersisted, savePersisted } from './persist'
 
@@ -13,8 +14,11 @@ interface StoreState {
   /** Geri alma için önceki durumlar (en yenisi sonda) */
   history: AppData[]
   hydrate: () => Promise<void>
-  /** Tüm değişiklikler buradan geçer: snapshot alır, uygular, kaydeder. */
-  commit: (fn: Mutator) => void
+  /**
+   * Tüm değişiklikler buradan geçer: snapshot alır, uygular, kaydeder.
+   * undoable: false → "Geri al" adımı oluşturmaz (takım çekimi geri alınamaz).
+   */
+  commit: (fn: Mutator, opts?: { undoable?: boolean }) => void
   undo: () => void
   replaceAll: (next: AppData) => void
 
@@ -23,15 +27,33 @@ interface StoreState {
   addTeam: (name: string, rating?: number) => string | null
   updateTeam: (id: string, patch: Partial<Omit<Team, 'id'>>) => void
   removeTeam: (id: string) => void
+  /** Birden çok takımı tek adımda açar/kapatır */
+  setTeamsActive: (ids: TeamId[], active: boolean) => void
 
   startTournament: (stake: number) => void
   startNextRound: () => void
+  /** Maçın takımlarını çeker. Zaten çekilmişse dokunmaz. Bu çağrıda çekildiyse true döner. */
+  drawMatchTeams: (matchId: string) => boolean
   setResult: (matchId: string, winner: Side | null) => void
   finishTournament: () => void
 }
 
 const turkishDate = () =>
   new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** Takımın kayıttaki hali; katalog takımına ilk kez dokunuluyorsa kayda ekler. */
+function editableTeam(d: AppData, id: TeamId): Team | undefined {
+  const saved = d.teams.find((t) => t.id === id)
+  if (saved) return saved
+  const c = catalogTeam(id)
+  if (!c) return undefined
+  const t: Team = { id, name: c.name, active: false }
+  d.teams.push(t)
+  return t
+}
+
+const findMatch = (d: AppData, matchId: string) =>
+  d.tournament?.rounds.flatMap((r) => r.matches).find((m) => m.id === matchId)
 
 const clone = <T,>(x: T): T => structuredClone(x)
 
@@ -48,30 +70,30 @@ export const useStore = create<StoreState>((set, getState) => {
 
     hydrate: async () => {
       const { data, history } = await loadPersisted()
+      // Kayıt okunamadıysa varsayılanı hemen yazma: okunamayan veri ezilmesin.
       set({ data: data ?? defaultData(), history, hydrated: true })
-      if (!data) persist()
     },
 
-    commit: (fn) => {
+    commit: (fn, { undoable = true } = {}) => {
       const { data, history, hydrated } = getState()
       // Yükleme bitmeden yazma yok: kayıtlı veriyi varsayılanla ezmeyelim.
       if (!hydrated) return
       const next = clone(data)
       fn(next)
       next.savedAt = Date.now()
-      set({ data: next, history: [...history, data].slice(-HISTORY_LIMIT) })
+      set({ data: next, history: undoable ? [...history, data].slice(-HISTORY_LIMIT) : history })
       persist()
     },
 
     undo: () => {
-      const { history } = getState()
+      const { data, history } = getState()
       if (!history.length) return
       const prev = history[history.length - 1]
-      set({ data: { ...prev, savedAt: Date.now() }, history: history.slice(0, -1) })
+      set({ data: { ...keepDrawnTeams(data, prev), savedAt: Date.now() }, history: history.slice(0, -1) })
       persist()
     },
 
-    replaceAll: (next) => getState().commit((d) => Object.assign(d, clone(next))),
+    replaceAll: (next) => getState().commit((d) => Object.assign(d, clone(keepDrawnTeams(d, next)))),
 
     setStake: (stake) =>
       getState().commit((d) => {
@@ -88,11 +110,12 @@ export const useStore = create<StoreState>((set, getState) => {
     addTeam: (name, rating) => {
       const n = name.trim()
       const { data } = getState()
-      if (!n || data.teams.length >= MAX_TEAMS) return null
-      if (data.teams.some((t) => t.name.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr')))
+      if (!n || data.teams.filter((t) => t.custom).length >= MAX_TEAMS) return null
+      const all = resolveTeams(data.teams)
+      if (all.some((t) => t.name.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr')))
         return null
       let id = slug(n) || 'takim'
-      while (data.teams.some((t) => t.id === id)) id += '-x'
+      while (all.some((t) => t.id === id)) id += '-x'
       getState().commit((d) => {
         d.teams.push({ id, name: n, rating, active: true, custom: true })
       })
@@ -101,8 +124,16 @@ export const useStore = create<StoreState>((set, getState) => {
 
     updateTeam: (id, patch) =>
       getState().commit((d) => {
-        const t = d.teams.find((x) => x.id === id)
+        const t = editableTeam(d, id)
         if (t) Object.assign(t, patch)
+      }),
+
+    setTeamsActive: (ids, active) =>
+      getState().commit((d) => {
+        for (const id of ids) {
+          const t = editableTeam(d, id)
+          if (t) t.active = active
+        }
       }),
 
     removeTeam: (id) =>
@@ -119,7 +150,7 @@ export const useStore = create<StoreState>((set, getState) => {
           id: uid(),
           name: `Turnuva · ${turkishDate()}`,
           createdAt: Date.now(),
-          rounds: [createRound(d.players.map((p) => p.id), d.teams.filter((t) => t.active), 0)],
+          rounds: [createRound(d.players.map((p) => p.id), 0)],
         }
       }),
 
@@ -130,21 +161,34 @@ export const useStore = create<StoreState>((set, getState) => {
         const prev = t.rounds.at(-1)
         if (prev && !isRoundComplete(prev)) return
         t.rounds.push(
-          createRound(d.players.map((p) => p.id), d.teams.filter((x) => x.active), t.rounds.length, {
+          createRound(d.players.map((p) => p.id), t.rounds.length, {
             previousLastSitter: lastSitter(prev),
           }),
         )
       }),
 
+    drawMatchTeams: (matchId) => {
+      const { data, hydrated, commit } = getState()
+      const current = findMatch(data, matchId)
+      const pool = activeTeams(data.teams)
+      if (!hydrated || !current || (current.teamA && current.teamB) || pool.length < 2) return false
+      commit(
+        (d) => {
+          const m = findMatch(d, matchId)!
+          ;[m.teamA, m.teamB] = drawTeams(pool)
+        },
+        { undoable: false },
+      )
+      return true
+    },
+
     setResult: (matchId, winner) =>
       getState().commit((d) => {
-        for (const r of d.tournament?.rounds ?? [])
-          for (const m of r.matches)
-            if (m.id === matchId) {
-              m.winner = winner
-              m.stakeAtResult = winner ? (m.stakeAtResult ?? d.stake) : null
-              m.playedAt = winner ? Date.now() : null
-            }
+        const m = findMatch(d, matchId)
+        if (!m) return
+        m.winner = winner
+        m.stakeAtResult = winner ? (m.stakeAtResult ?? d.stake) : null
+        m.playedAt = winner ? Date.now() : null
       }),
 
     finishTournament: () =>

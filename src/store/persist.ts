@@ -1,13 +1,17 @@
 import { get, set } from 'idb-keyval'
-import { APP_ID, SCHEMA_VERSION, type AppData } from '../types'
+import type { AppData } from '../types'
+import { withTimeout } from '../lib/timeout'
+import { isUsable, migrate } from './schema'
+import { latestSnapshot } from './snapshots'
 
 /**
  * Çift kayıt: IndexedDB (birincil) + localStorage (ayna).
- * Açılışta ikisinden savedAt'i daha yeni olan alınır.
+ * Açılışta bu ikisi ve son otomatik yedekten, sağlam olup savedAt'i en yeni olan alınır.
  */
 const KEY_STATE = 'ps-turnuva:state'
 const KEY_HISTORY = 'ps-turnuva:history'
 export const HISTORY_LIMIT = 50
+const IDB_TIMEOUT_MS = 8000
 
 export interface Persisted {
   data: AppData | null
@@ -23,11 +27,27 @@ function readLocal<T>(key: string): T | null {
   }
 }
 
-function writeLocal(key: string, value: unknown) {
+function writeLocal(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    /* kota dolu / özel mod: IndexedDB yeter */
+    return false // kota dolu / özel mod
+  }
+}
+
+/** localStorage kotası küçük: asıl veri önceliklidir, sığmazsa geçmişin eskileri atılır. */
+function writeMirror(data: AppData, history: AppData[]) {
+  if (!writeLocal(KEY_STATE, data)) {
+    try {
+      localStorage.removeItem(KEY_HISTORY)
+    } catch {
+      return
+    }
+    if (!writeLocal(KEY_STATE, data)) return
+  }
+  for (let n = history.length; ; n = Math.floor(n / 2)) {
+    if (writeLocal(KEY_HISTORY, n ? history.slice(-n) : []) || n === 0) return
   }
 }
 
@@ -35,30 +55,41 @@ export async function loadPersisted(): Promise<Persisted> {
   let idbData: AppData | null = null
   let idbHistory: AppData[] | null = null
   try {
-    idbData = (await get<AppData>(KEY_STATE)) ?? null
-    idbHistory = (await get<AppData[]>(KEY_HISTORY)) ?? null
+    idbData = (await withTimeout(get<AppData>(KEY_STATE), IDB_TIMEOUT_MS)) ?? null
+    idbHistory = (await withTimeout(get<AppData[]>(KEY_HISTORY), IDB_TIMEOUT_MS)) ?? null
   } catch {
     /* IndexedDB erişilemezse localStorage'a düş */
   }
   const lsData = readLocal<AppData>(KEY_STATE)
   const lsHistory = readLocal<AppData[]>(KEY_HISTORY)
 
-  const pickIdb = (idbData?.savedAt ?? -1) >= (lsData?.savedAt ?? -1)
-  const data = pickIdb ? idbData : lsData
-  const history = (pickIdb ? idbHistory : lsHistory) ?? []
-  return { data: data ? migrate(data) : null, history: history.map(migrate) }
+  const snapshot = await latestSnapshot().catch(() => null)
+
+  // Eşitlikte sıra önemli: IndexedDB, localStorage, otomatik yedek
+  const best = [
+    { data: idbData, history: idbHistory },
+    { data: lsData, history: lsHistory },
+    { data: snapshot, history: idbHistory ?? lsHistory },
+  ]
+    .filter((c) => isUsable(c.data))
+    .reduce<{ data: AppData | null; history: AppData[] | null } | null>(
+      (a, b) => (a && a.data!.savedAt >= b.data!.savedAt ? a : b),
+      null,
+    )
+  if (!best?.data) return { data: null, history: [] }
+  const history = Array.isArray(best.history) ? best.history : []
+  return { data: migrate(best.data), history: history.filter(isUsable).map(migrate) }
 }
 
 let queue: Promise<void> = Promise.resolve()
 
 /** Yazmalar sıraya alınır; eski bir yazma yenisinin üstüne yazamaz. */
 export function savePersisted(data: AppData, history: AppData[]): Promise<void> {
-  writeLocal(KEY_STATE, data)
-  writeLocal(KEY_HISTORY, history)
+  writeMirror(data, history)
   queue = queue
     .then(async () => {
-      await set(KEY_STATE, data)
-      await set(KEY_HISTORY, history)
+      await withTimeout(set(KEY_STATE, data), IDB_TIMEOUT_MS)
+      await withTimeout(set(KEY_HISTORY, history), IDB_TIMEOUT_MS)
     })
     .catch((e) => console.error('IndexedDB yazma hatası', e))
   return queue
@@ -73,30 +104,4 @@ export async function requestPersistentStorage(): Promise<boolean | null> {
   } catch {
     return null
   }
-}
-
-/** İleride şema değişirse eski kayıtlar burada yükseltilir. */
-export function migrate(d: AppData): AppData {
-  let out = { ...d }
-  // if (out.version < 2) { ...; out.version = 2 }
-  out.version = SCHEMA_VERSION
-  return out
-}
-
-export class BackupError extends Error {}
-
-export function parseBackup(text: string): AppData {
-  let obj: unknown
-  try {
-    obj = JSON.parse(text)
-  } catch {
-    throw new BackupError('Dosya geçerli bir JSON değil.')
-  }
-  const d = obj as Partial<AppData>
-  if (!d || d.app !== APP_ID) throw new BackupError('Bu dosya bir PS Turnuva yedeği değil.')
-  if (typeof d.version !== 'number' || d.version > SCHEMA_VERSION)
-    throw new BackupError('Yedek, uygulamanın bu sürümünden daha yeni.')
-  if (!Array.isArray(d.players) || !Array.isArray(d.teams) || !Array.isArray(d.archive))
-    throw new BackupError('Yedek dosyası eksik ya da bozuk.')
-  return migrate(d as AppData)
 }

@@ -38,5 +38,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { environment: 'node' },
+  // idb-keyval inline: testlerde modülle birlikte sıfırlansın, veritabanı bağlantısı testler arası sızmasın
+  test: { environment: 'node', server: { deps: { inline: ['idb-keyval'] } } },
 } as any)

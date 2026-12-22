@@ -6,7 +6,7 @@
 - Tur = 15 maç: 10 ikilinin her biri, karşısına çıkabilecek 3 ikiliyle birer kez.
 - Herkes 12 oynar, 3 oturur. Oturma sırası kurayla belirlenir ve 3 blokta tekrarlanır → herkes 4 maç oynar, 1 maç dinlenir.
 - Yeni tur, önceki turun son maçında oturan kişiyle başlamaz.
-- Takımlar turun başında toptan çekilir; her maçta iki taraf havuzdan tamamen rastgele (aynı maçta aynı takım hariç). Reroll yok.
+- Tur başında oturma sırası ve eşleşmeler belli olur. Takımlar, maç ekranında "Kura çek"e basılınca o anki havuzdan tamamen rastgele çekilir (aynı maçta aynı takım hariç) ve hemen kaydedilir. Reroll yok: geri al, yenileme ya da eski yedek takımları yeniden çektirmez.
 - Sonuç: sadece kazanan. Galibiyet 3 puan, bireysel puan durumu.
 - Para: kazanan ikilinin her biri kaybeden taraftan "maç başı kişi başı" tutarı alır. Tutar başta sorulur, sonradan değiştirilebilir (sadece sonraki sonuçlara uygulanır). Hesaplaşma en az transferle gösterilir.
 
@@ -20,16 +20,27 @@
 Not: veriler, uygulamanın açıldığı adrese bağlıdır. Safari'deki sekme ile ana ekran uygulaması aynı veriyi paylaşmayabilir; hep ana ekran ikonunu kullan.
 
 ## Veri güvenliği
-- Her değişiklik anında IndexedDB + localStorage'a yazılır; açılışta daha yeni olan alınır.
+- Her değişiklik anında IndexedDB + localStorage'a yazılır.
+- Otomatik yedek: 10 saniyede bir ve uygulama arka plana geçerken, ayrı bir veritabanına (`ps-turnuva-yedek`). Yazılan yedek geri okunup doğrulanır; değişiklik yoksa tekrarlanmaz. Son 200 yedek tutulur.
+- Açılışta ana kayıt, aynası ve son yedek içinden sağlam olanların en yenisi alınır; ana kayıt bozulur ya da silinirse yedekten kendiliğinden açılır.
+- Üst bardaki "Yedek ✓ saat" düğmesi: yedek listesi, eski bir ana dönme, dosyaya kaydetme / dosyadan yükleme. Yedek alınamazsa düğme kırmızı olur.
+- Otomatik yedekler iPad'in içindedir. Uygulama ya da site verisi silinirse onlar da gider; iPad dışına kopya için "Dosyaya kaydet".
 - Son 50 durum: "Geri al".
-- Tur bitince "Yedekle" → Dosyalar/iCloud. "Yükle" ile geri gelir (yedek dosyası doğrulanır).
-- `navigator.storage.persist()` istenir; verilmezse üst barda "Sık yedek al" uyarısı çıkar.
+- `navigator.storage.persist()` istenir; verilmezse üst barda "Kalıcı kayıt izni yok" uyarısı çıkar.
 - Ekran açık tutma (Wake Lock) desteklenen iPadOS sürümlerinde otomatik.
+
+## iPad'de yedek testi
+1. Ana ekran ikonundan aç, turnuva başlat, bir maçın sonucunu gir. 10 saniye içinde üstte "Yedek ✓ saat" çıkmalı ve saat 10 saniyede bir ilerlemeli.
+2. Sonuç gir, hemen ana ekrana dön, uygulamayı yukarı kaydırıp kapat, tekrar aç: sonuç durmalı.
+3. Bir maçı aç, "Kura çek"e bas, çıkan takımları not al, uygulamayı kapatıp aç: aynı takımlar gelmeli.
+4. iPad'i 10+ dakika kilitle, aç: saat yeniden ilerlemeli, düğme kırmızı olmamalı.
+5. "Yedek ✓" → eski bir satırda "Bu ana dön", sonra "Geri al": iki yön de çalışmalı.
+6. "Dosyaya kaydet" → Dosyalar'a kaydet → "Dosyadan yükle" ile geri aç.
 
 ## Geliştirme
     npm install
     npm run dev          # http://localhost:5173
-    npx vitest run       # 309 test: fikstür kuralları (300 seed), para dengesi, kayıt
+    npx vitest run       # 328 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
     npm run build
 
 ## Yapı
@@ -37,4 +48,5 @@ Not: veriler, uygulamanın açıldığı adrese bağlıdır. Safari'deki sekme i
 - `src/lib/stats.ts` — puan, para, hesaplaşma
 - `src/store/` — veri, kayıt, geri alma
 - `src/screens/` — Home, Pool, Draw (kura), Fixture, MatchScreen (VS), Standings
-- `src/data/defaults.ts` — oyuncular ve FC 27 takım havuzu
+- `src/data/fc27.ts` — FC 27 kulüpleri, lig lig, reytingleriyle
+- `src/data/defaults.ts` — oyuncular ve başlangıçta açık takımlar

@@ -1,5 +1,6 @@
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 export const APP_ID = 'ps-turnuva'
+/** Elle eklenebilecek takım sayısı (FC 27 kataloğu hariç) */
 export const MAX_TEAMS = 100
 
 export type PlayerId = string
@@ -14,6 +15,7 @@ export interface Player {
 export interface Team {
   id: TeamId
   name: string
+  /** Katalog takımında sadece kullanıcı değiştirdiyse dolu (bkz. data/catalog.ts) */
   rating?: number
   /** Kura havuzunda mı? */
   active: boolean
@@ -35,8 +37,9 @@ export interface Match {
   sideA: [PlayerId, PlayerId]
   sideB: [PlayerId, PlayerId]
   sitter: PlayerId
-  teamA: TeamSnapshot
-  teamB: TeamSnapshot
+  /** Maç ekranında "Kura çek"e basılınca çekilir, o ana kadar null */
+  teamA: TeamSnapshot | null
+  teamB: TeamSnapshot | null
   winner: Side | null
   /** Sonuç girildiği andaki kişi başı tutar */
   stakeAtResult: number | null

@@ -4,7 +4,7 @@ import { isRoundComplete, nextMatch } from '../lib/fixture'
 import { computeStandings } from '../lib/stats'
 import { exportBackup } from '../lib/backup'
 import { PairNames, btnGhost, btnPrimary, fmtMoney, nameOf } from '../components/common'
-import type { Match } from '../types'
+import type { Match, TeamSnapshot } from '../types'
 
 export function Fixture() {
   const { data, startNextRound, finishTournament } = useStore()
@@ -54,13 +54,11 @@ export function Fixture() {
             </div>
             <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
               <div className="text-right">
-                <p className="text-2xl font-black">{next.teamA.name}</p>
-                <PairNames players={data.players} ids={next.sideA} className="text-white/80" />
+                {sideText(next.teamA, next.sideA, 'text-2xl font-black', 'text-white/80')}
               </div>
               <span className="text-xl font-black text-white/70">VS</span>
               <div>
-                <p className="text-2xl font-black">{next.teamB.name}</p>
-                <PairNames players={data.players} ids={next.sideB} className="text-white/80" />
+                {sideText(next.teamB, next.sideB, 'text-2xl font-black', 'text-white/80')}
               </div>
             </div>
             <span className="text-lg font-bold bg-white text-indigo-700 rounded-xl px-5 py-3">Başla →</span>
@@ -71,10 +69,10 @@ export function Fixture() {
           <div className="mb-4 rounded-2xl border border-emerald-400/40 whitespace-nowrap bg-emerald-500/10 p-5 flex items-center gap-4">
             <div className="mr-auto">
               <p className="text-2xl font-black">{ri + 1}. tur tamamlandı 🏁</p>
-              <p className="text-white/70 whitespace-normal">Lider: {standings[0].player.name} · Şimdi bir yedek almak iyi fikir.</p>
+              <p className="text-white/70 whitespace-normal">Lider: {standings[0].player.name} · İstersen bir kopyasını iPad dışına da kaydet.</p>
             </div>
             <button className={btnGhost} onClick={() => exportBackup(data)}>
-              Yedekle
+              Dosyaya kaydet
             </button>
             {isLast && (
               <>
@@ -155,6 +153,18 @@ export function Fixture() {
     </div>
   )
 
+  /** Takım çekilmediyse oyuncular öne çıkar */
+  function sideText(team: TeamSnapshot | null, ids: string[], main: string, sub: string) {
+    return team ? (
+      <>
+        <p className={main}>{team.name}</p>
+        <PairNames players={data.players} ids={ids} className={sub} />
+      </>
+    ) : (
+      <PairNames players={data.players} ids={ids} className={main} />
+    )
+  }
+
   function matchRow(m: Match, isNext: boolean, onOpen: () => void) {
     const side = (s: 'A' | 'B') => {
       const won = m.winner === s
@@ -171,13 +181,11 @@ export function Fixture() {
       >
         <span className="text-white/40 font-bold">{m.order + 1}</span>
         <div className={`text-right ${side('A')}`}>
-          <p className="font-bold leading-tight">{m.teamA.name}</p>
-          <PairNames players={data.players} ids={m.sideA} className="text-sm opacity-80" />
+          {sideText(m.teamA, m.sideA, 'font-bold leading-tight', 'text-sm opacity-80')}
         </div>
         <span className="text-center text-xs text-white/40">{m.winner ? (m.winner === 'A' ? '◀' : '▶') : 'vs'}</span>
         <div className={side('B')}>
-          <p className="font-bold leading-tight">{m.teamB.name}</p>
-          <PairNames players={data.players} ids={m.sideB} className="text-sm opacity-80" />
+          {sideText(m.teamB, m.sideB, 'font-bold leading-tight', 'text-sm opacity-80')}
         </div>
         <span className="text-right text-sm text-white/50">💤 {nameOf(data.players, m.sitter)}</span>
       </button>

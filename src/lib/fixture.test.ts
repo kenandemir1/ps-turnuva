@@ -3,10 +3,11 @@ import { createRound, generatePairings, lastSitter, drawTeams } from './fixture'
 import { computeStandings, settle } from './stats'
 import { seeded } from './random'
 import { defaultPlayers, defaultTeams } from '../data/defaults'
+import { activeTeams } from '../data/catalog'
 
 const players = defaultPlayers()
 const ids = players.map((p) => p.id)
-const pool = defaultTeams().filter((t) => t.active)
+const pool = activeTeams(defaultTeams())
 const key = (a: string[], b: string[]) => [[...a].sort().join('+'), [...b].sort().join('+')].sort().join(' vs ')
 
 describe('fikstür', () => {
@@ -40,15 +41,21 @@ describe('fikstür', () => {
 
   it('yeni tur önceki son oturanla başlamaz', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const r1 = createRound(ids, pool, 0, { rng: seeded(seed) })
+      const r1 = createRound(ids, 0, { rng: seeded(seed) })
       const prev = lastSitter(r1)!
-      const r2 = createRound(ids, pool, 1, { rng: seeded(seed * 7 + 1), previousLastSitter: prev })
+      const r2 = createRound(ids, 1, { rng: seeded(seed * 7 + 1), previousLastSitter: prev })
       expect(r2.matches.find((m) => m.order === 0)!.sitter).not.toBe(prev)
     }
   })
 
+  it('tur kurulurken takım çekilmez', () => {
+    const r = createRound(ids, 0, { rng: seeded(1) })
+    expect(r.matches.every((m) => m.teamA === null && m.teamB === null)).toBe(true)
+  })
+
   it('takımlar: maç içinde farklı, havuzdan', () => {
-    const t = drawTeams(pool, 5000, seeded(3))
+    const rng = seeded(3)
+    const t = Array.from({ length: 5000 }, () => drawTeams(pool, rng))
     const ids = new Set(pool.map((x) => x.id))
     for (const [a, b] of t) {
       expect(a.id).not.toBe(b.id)
@@ -61,7 +68,7 @@ describe('fikstür', () => {
 
 describe('puan ve para', () => {
   it('tam tur: toplam para 0, herkes 12 maç, hesaplaşma dengeli', () => {
-    const r = createRound(ids, pool, 0, { rng: seeded(42) })
+    const r = createRound(ids, 0, { rng: seeded(42) })
     r.matches.forEach((m, i) => {
       m.winner = i % 3 === 0 ? 'B' : 'A'
       m.stakeAtResult = i < 8 ? 200 : 300

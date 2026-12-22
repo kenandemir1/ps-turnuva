@@ -42,7 +42,7 @@ export function Home() {
             {active.length}
             <span className="text-2xl text-white/50"> aktif takım</span>
           </p>
-          <p className="text-white/60 mt-2">Her maçta iki taraf havuzdan tamamen rastgele takım alır. Reroll yok.</p>
+          <p className="text-white/60 mt-2">Takımlar, her maçtan önce kurayla havuzdan tamamen rastgele çekilir. Reroll yok.</p>
           <button className={`${btnGhost} mt-auto self-start`} onClick={() => go('pool')}>
             Havuzu düzenle →
           </button>

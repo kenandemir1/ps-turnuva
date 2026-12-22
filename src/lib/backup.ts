@@ -1,5 +1,5 @@
 import type { AppData } from '../types'
-import { parseBackup } from '../store/persist'
+import { parseBackup } from '../store/schema'
 
 function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0')

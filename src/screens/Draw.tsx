@@ -4,14 +4,14 @@ import { useUi } from '../store/ui'
 import { PairNames, btnGhost, btnPrimary, nameOf } from '../components/common'
 
 /**
- * Gösterimlik CL kura ekranı. Sonuç önceden çekilip kaydedildi;
+ * Gösterimlik CL kura ekranı. Oturma sırası ve eşleşmeler önceden çekilip kaydedildi;
  * burada sadece açıklanıyor.
  *  1) Oturma sırası: kâseden 5 top
- *  2) 15 maçın takımları sırayla açılır
+ *  2) 15 maçın eşleşmeleri sırayla açılır (takımlar maç ekranında çekilir)
  */
 const INTRO_MS = 1800
 const SITTER_MS = 1900
-const TEAM_MS = 420
+const MATCH_MS = 420
 
 export function Draw() {
   const { data } = useStore()
@@ -25,7 +25,7 @@ export function Draw() {
 
   useEffect(() => {
     if (step >= total) return
-    const ms = step === 0 ? INTRO_MS : step <= sitters.length ? SITTER_MS : TEAM_MS
+    const ms = step === 0 ? INTRO_MS : step <= sitters.length ? SITTER_MS : MATCH_MS
     const t = setTimeout(() => setStep((s) => s + 1), ms)
     return () => clearTimeout(t)
   }, [step, total, sitters.length])
@@ -35,7 +35,7 @@ export function Draw() {
   const sitterPhase = step >= 1 && step <= sitters.length
   const revealedSitters = Math.min(Math.max(step - 1, 0), sitters.length) + (sitterPhase ? 1 : 0)
   const currentSitter = sitterPhase ? sitters[step - 1] : null
-  const revealedTeams = Math.max(0, step - 1 - sitters.length)
+  const revealedMatches = Math.max(0, step - 1 - sitters.length)
   const finish = () => go('fixture', { roundIndex })
 
   return (
@@ -94,7 +94,7 @@ export function Draw() {
         <div className="flex-1 min-h-0 grid grid-cols-[1fr_300px] gap-6">
           <div className="grid grid-cols-3 gap-3 content-start overflow-auto">
             {matches.map((m, i) => {
-              const shown = i < revealedTeams
+              const shown = i < revealedMatches
               return (
                 <div
                   key={m.id}
@@ -106,13 +106,9 @@ export function Draw() {
                   </div>
                   {shown ? (
                     <div className="reveal">
-                      <p className="font-bold leading-tight">
-                        {m.teamA.name} <PairNames players={data.players} ids={m.sideA} className="block text-xs font-normal text-white/50" />
-                      </p>
+                      <PairNames players={data.players} ids={m.sideA} className="block font-bold leading-tight" />
                       <p className="text-xs text-sky-300">vs</p>
-                      <p className="font-bold leading-tight">
-                        {m.teamB.name} <PairNames players={data.players} ids={m.sideB} className="block text-xs font-normal text-white/50" />
-                      </p>
+                      <PairNames players={data.players} ids={m.sideB} className="block font-bold leading-tight" />
                     </div>
                   ) : (
                     <div className="flex gap-2 py-2">

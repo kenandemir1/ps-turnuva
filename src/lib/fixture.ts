@@ -1,4 +1,4 @@
-import type { Match, PlayerId, Round, Team, TeamSnapshot } from '../types'
+import type { AppData, Match, PlayerId, Round, Team, TeamSnapshot } from '../types'
 import { cryptoRng, randInt, shuffle, uid, type Rng } from './random'
 
 /**
@@ -73,34 +73,55 @@ export function generatePairings(players: PlayerId[], opts: GenerateOptions = {}
 
 const snap = (t: Team): TeamSnapshot => ({ id: t.id, name: t.name, rating: t.rating })
 
-/** Her maç için iki farklı rastgele takım. Turlar/maçlar arası tekrar serbest. */
-export function drawTeams(pool: Team[], count: number, rng: Rng = cryptoRng): Array<[TeamSnapshot, TeamSnapshot]> {
+/** Bir maç için iki farklı rastgele takım. Turlar/maçlar arası tekrar serbest. */
+export function drawTeams(pool: Team[], rng: Rng = cryptoRng): [TeamSnapshot, TeamSnapshot] {
   if (pool.length < 2) throw new Error('Havuzda en az 2 aktif takım olmalı')
-  return Array.from({ length: count }, () => {
-    const i = randInt(pool.length, rng)
-    let j = randInt(pool.length - 1, rng)
-    if (j >= i) j++
-    return [snap(pool[i]), snap(pool[j])]
-  })
+  const i = randInt(pool.length, rng)
+  let j = randInt(pool.length - 1, rng)
+  if (j >= i) j++
+  return [snap(pool[i]), snap(pool[j])]
 }
 
+/**
+ * Reroll yok: `from`'da çekilmiş takımları, aynı maç `to`'da henüz çekilmemişse oraya taşır.
+ * "Geri al" ya da eski bir yedeğe dönmek takımları yeniden çektirmesin diye.
+ */
+export function keepDrawnTeams(from: AppData, to: AppData): AppData {
+  const drawn = new Map(
+    (from.tournament?.rounds ?? []).flatMap((r) => r.matches.filter((m) => m.teamA && m.teamB).map((m) => [m.id, m])),
+  )
+  if (!to.tournament || !drawn.size) return to
+  return {
+    ...to,
+    tournament: {
+      ...to.tournament,
+      rounds: to.tournament.rounds.map((r) => ({
+        ...r,
+        matches: r.matches.map((m) => {
+          const d = drawn.get(m.id)
+          return d && !(m.teamA && m.teamB) ? { ...m, teamA: d.teamA, teamB: d.teamB } : m
+        }),
+      })),
+    },
+  }
+}
+
+/** Eşleşmeler tur başında belli olur; takımlar maç ekranında "Kura çek" ile çekilir. */
 export function createRound(
   players: PlayerId[],
-  activeTeams: Team[],
   index: number,
   opts: GenerateOptions = {},
 ): Round {
   const rng = opts.rng ?? cryptoRng
   const { sitterOrder, pairings } = generatePairings(players, { ...opts, rng })
-  const teams = drawTeams(activeTeams, pairings.length, rng)
   const matches: Match[] = pairings.map((p, k) => ({
     id: uid() + '-' + k,
     order: p.order,
     sideA: p.sideA,
     sideB: p.sideB,
     sitter: p.sitter,
-    teamA: teams[k][0],
-    teamB: teams[k][1],
+    teamA: null,
+    teamB: null,
     winner: null,
     stakeAtResult: null,
     playedAt: null,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from './store/useStore'
 import { useUi } from './store/ui'
 import { requestPersistentStorage } from './store/persist'
+import { startAutoBackup } from './store/autoBackup'
 import { keepScreenOn } from './lib/wakeLock'
 import { Stars } from './components/common'
 import { TopBar } from './components/TopBar'
@@ -27,6 +28,8 @@ export default function App() {
     void requestPersistentStorage().then(setPersisted)
     return keepScreenOn()
   }, [hydrate, go])
+
+  useEffect(() => startAutoBackup(), [])
 
   // Turnuva yoksa turnuva ekranlarına girilmesin (ör. geri al sonrası)
   useEffect(() => {
