@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore'
 import { useUi } from '../store/ui'
 import { backupNow, useBackupStatus } from '../store/autoBackup'
-import { listSnapshots, type Snapshot } from '../store/snapshots'
+import { deleteSnapshot, listSnapshots, type Snapshot } from '../store/snapshots'
 import { parseBackup } from '../store/schema'
 import { exportBackup, readBackupFile } from '../lib/backup'
 import type { AppData } from '../types'
@@ -24,12 +24,13 @@ function summary(json: string): string {
 }
 
 export function BackupPanel({ onClose }: { onClose: () => void }) {
-  const { data, replaceAll } = useStore()
+  const { data, replaceAll, wipeAll } = useStore()
   const go = useUi((s) => s.go)
   const { okAt, error } = useBackupStatus()
   const [list, setList] = useState<Snapshot[] | null>(null)
   const [listError, setListError] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
+  const [wiping, setWiping] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -42,6 +43,24 @@ export function BackupPanel({ onClose }: { onClose: () => void }) {
     replaceAll(next)
     go(next.tournament ? 'fixture' : 'home', { roundIndex: Math.max(0, (next.tournament?.rounds.length ?? 1) - 1) })
     onClose()
+  }
+
+  const remove = (id: number) => {
+    deleteSnapshot(id).then(
+      () => setList((l) => l?.filter((s) => s.id !== id) ?? null),
+      () => alert('Yedek silinemedi, tekrar dene.'),
+    )
+  }
+
+  const wipe = async () => {
+    try {
+      await wipeAll()
+      useBackupStatus.setState({ okAt: null, error: null })
+      go('home')
+      onClose()
+    } catch {
+      alert('Veriler tam silinemedi, tekrar dene.')
+    }
   }
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,7 +85,7 @@ export function BackupPanel({ onClose }: { onClose: () => void }) {
             : `10 saniyede bir otomatik alınır${okAt ? ` · son kontrol ${time(okAt)}` : ''}. Değişiklik yoksa aynı yedek tekrarlanmaz.`}
         </p>
 
-        <ul className="h-[340px] overflow-auto space-y-1.5 pr-1">
+        <ul className="h-[min(340px,38vh)] overflow-auto space-y-1.5 pr-1">
           {listError && <li className="text-rose-300">Yedekler okunamadı.</li>}
           {list?.length === 0 && <li className="text-white/50">Henüz yedek yok. İlk değişiklikten sonra alınır.</li>}
           {list?.map((s, i) => (
@@ -94,13 +113,34 @@ export function BackupPanel({ onClose }: { onClose: () => void }) {
                   Bu ana dön
                 </button>
               )}
+              {/* En yenisi şu anki durum: silinse de 10 saniyede yeniden alınır */}
+              {i > 0 && (
+                <button
+                  className="w-10 h-10 rounded-lg text-white/40 active:bg-red-500/30 active:text-white"
+                  onClick={() => remove(s.id)}
+                  aria-label={`${time(s.id)} yedeğini sil`}
+                >
+                  ✕
+                </button>
+              )}
             </li>
           ))}
         </ul>
 
         <p className="text-sm text-white/50 mt-4 mb-3">
-          Otomatik yedekler bu iPad'de durur. Uygulama silinirse ya da iPad bozulursa onlar da gider; bunun için dosyaya kaydet.
+          Otomatik yedekler bu cihazdaki tarayıcıda durur. Uygulama ya da tarayıcı verisi silinirse onlar da gider; bunun için dosyaya kaydet. Başka cihaza geçerken de dosyayı kullan.
         </p>
+        {wiping ? (
+          <div className="flex items-center gap-3">
+            <p className="mr-auto font-semibold text-rose-300">Turnuva, arşiv, ayarlar ve tüm yedekler silinecek. Geri alınamaz.</p>
+            <button className={btnGhost} onClick={() => setWiping(false)}>
+              Vazgeç
+            </button>
+            <button className={`${btnGhost} bg-rose-600 shrink-0`} onClick={() => void wipe()}>
+              Hepsini sil
+            </button>
+          </div>
+        ) : (
         <div className="flex gap-3">
           <button className={btnGhost} onClick={() => void exportBackup(data)}>
             Dosyaya kaydet
@@ -108,10 +148,14 @@ export function BackupPanel({ onClose }: { onClose: () => void }) {
           <button className={btnGhost} onClick={() => fileRef.current?.click()}>
             Dosyadan yükle
           </button>
+          <button className={`${btnGhost} text-rose-300`} onClick={() => setWiping(true)}>
+            Verileri sil
+          </button>
           <button className={`${btnGhost} ml-auto`} onClick={onClose}>
             Kapat
           </button>
         </div>
+        )}
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       </div>
     </Modal>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useStore } from './store/useStore'
 import { useUi } from './store/ui'
-import { requestPersistentStorage } from './store/persist'
+import { loadPersisted, requestPersistentStorage } from './store/persist'
 import { startAutoBackup } from './store/autoBackup'
+import { startSync } from './store/sync'
 import { keepScreenOn } from './lib/wakeLock'
 import { Stars } from './components/common'
 import { TopBar } from './components/TopBar'
@@ -31,6 +32,30 @@ export default function App() {
 
   useEffect(() => startAutoBackup(), [])
 
+  // Diğer sekmelerle eşitle; uyuyan sekme duyuruyu kaçırdıysa öne gelince diskten bak
+  useEffect(() => {
+    const { adopt } = useStore.getState()
+    const stop = startSync(adopt)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible')
+        void loadPersisted().then(({ data, history }) => data && adopt(data, history))
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
+  const askPersist = async () => {
+    const ok = await requestPersistentStorage()
+    setPersisted(ok)
+    if (!ok)
+      alert(
+        'Tarayıcı izin vermedi. Uygulamayı yüklemek genelde yeterli olur: iPad\'de Paylaş → Ana Ekrana Ekle, PC\'de adres çubuğundaki yükle simgesi. İzin çıkana kadar ara sıra "Dosyaya kaydet"i kullan.',
+      )
+  }
+
   // Turnuva yoksa turnuva ekranlarına girilmesin (ör. geri al sonrası)
   useEffect(() => {
     if (hydrated && !tournament && ['fixture', 'match', 'standings', 'draw'].includes(screen)) go('home')
@@ -42,7 +67,7 @@ export default function App() {
   return (
     <div className="safe h-full flex flex-col">
       <Stars />
-      {!fullBleed && <TopBar persisted={persisted} />}
+      {!fullBleed && <TopBar persisted={persisted} onAskPersist={askPersist} />}
       <main className="flex-1 min-h-0 overflow-auto">
         {screen === 'home' && <Home />}
         {screen === 'pool' && <Pool />}

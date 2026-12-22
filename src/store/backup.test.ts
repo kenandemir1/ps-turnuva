@@ -226,3 +226,52 @@ describe('kurtarma', () => {
     expect(JSON.parse(ls.getItem('ps-turnuva:history')!).at(-1).stake).toBe(19)
   })
 })
+
+describe('silme', () => {
+  it('tüm veriler silinince yedekten geri gelmez', async () => {
+    const a = await open()
+    a.st().startTournament(200)
+    await a.auto.backupNow()
+    // Silme anında süren yedekleme ve kayıt da geri getirmemeli
+    a.st().setStake(5)
+    void a.auto.backupNow()
+    await a.st().wipeAll()
+    await a.auto.backupNow()
+    expect(await a.snaps.listSnapshots()).toHaveLength(0)
+    expect(ls.map.size).toBe(0)
+    const b = await open()
+    expect(b.st().data.savedAt).toBe(0)
+    expect(b.st().data.tournament).toBeNull()
+    expect(b.st().history).toHaveLength(0)
+  })
+
+  it('tek yedek ve arşivdeki turnuva silinir; arşiv geri alınabilir', async () => {
+    const a = await open()
+    a.st().startTournament(200)
+    await a.auto.backupNow()
+    a.st().finishTournament()
+    await a.auto.backupNow()
+    const [newest, old] = await a.snaps.listSnapshots()
+    await a.snaps.deleteSnapshot(old.id)
+    expect((await a.snaps.listSnapshots()).map((s) => s.id)).toEqual([newest.id])
+    a.st().deleteArchived(a.st().data.archive[0].id)
+    expect(a.st().data.archive).toHaveLength(0)
+    a.st().undo()
+    expect(a.st().data.archive).toHaveLength(1)
+  })
+})
+
+describe('sekmeler arası', () => {
+  it('sadece daha yeni durumu alır, silme duyurusunu her zaman uygular', async () => {
+    const a = await open()
+    a.st().setStake(300)
+    const cur = a.st().data
+    a.st().adopt({ ...cur, stake: 1, savedAt: cur.savedAt - 1 }, [])
+    expect(a.st().data.stake).toBe(300)
+    a.st().adopt({ ...cur, stake: 400, savedAt: cur.savedAt + 1 }, [cur])
+    expect(a.st().data.stake).toBe(400)
+    expect(a.st().history).toHaveLength(1)
+    a.st().adopt({ ...cur, savedAt: 0 }, [], true)
+    expect(a.st().data.savedAt).toBe(0)
+  })
+})

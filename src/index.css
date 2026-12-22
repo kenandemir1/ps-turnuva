@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 html, body, #root { height: 100%; }
+html { color-scheme: dark; scrollbar-color: rgba(255,255,255,.25) transparent; }
 body {
   margin: 0;
   background: #0a0f1e;
@@ -14,6 +15,12 @@ body {
 }
 input { -webkit-user-select: text; user-select: text; }
 .safe { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* PC: fareyle gezinirken tıklanabilirlik belli olsun (dokunmatikte devreye girmez) */
+@media (hover: hover) {
+  button:not(:disabled) { cursor: pointer; }
+  button:not(:disabled):hover { filter: brightness(1.2); }
+}
 
 /* ---------- animasyonlar ---------- */
 @keyframes twinkle { 0%,100% { opacity: .15 } 50% { opacity: .8 } }

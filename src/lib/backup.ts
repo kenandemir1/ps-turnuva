@@ -8,14 +8,15 @@ function stamp(d = new Date()) {
 
 /**
  * iPad'de Paylaş menüsünü açar (Dosyalar / iCloud'a kaydet).
- * Desteklenmiyorsa normal indirme yapar.
+ * PC'de (fare) ya da desteklenmiyorsa normal indirme yapar.
  */
 export async function exportBackup(data: AppData): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const name = `ps-turnuva-yedek_${stamp()}.json`
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const file = new File([blob], name, { type: 'application/json' })
 
-  if (navigator.canShare?.({ files: [file] })) {
+  const touch = matchMedia('(pointer: coarse)').matches
+  if (touch && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'PS Turnuva yedeği' })
       return 'shared'

@@ -4,7 +4,9 @@ import { activeTeams, catalogTeam, resolveTeams, slug } from '../data/catalog'
 import { MAX_TEAMS, type AppData, type Side, type Team, type TeamId } from '../types'
 import { createRound, drawTeams, isRoundComplete, keepDrawnTeams, lastSitter } from '../lib/fixture'
 import { uid } from '../lib/random'
-import { HISTORY_LIMIT, loadPersisted, savePersisted } from './persist'
+import { HISTORY_LIMIT, clearPersisted, loadPersisted, savePersisted } from './persist'
+import { clearSnapshots } from './snapshots'
+import { publish } from './sync'
 
 type Mutator = (draft: AppData) => void
 
@@ -21,6 +23,10 @@ interface StoreState {
   commit: (fn: Mutator, opts?: { undoable?: boolean }) => void
   undo: () => void
   replaceAll: (next: AppData) => void
+  /** Başka sekmeden ya da diskten gelen daha yeni durumu alır (tekrar kaydetmez) */
+  adopt: (data: AppData, history: AppData[], force?: boolean) => void
+  /** Her şeyi siler: turnuva, arşiv, ayarlar, geçmiş ve otomatik yedekler. Geri alınamaz. */
+  wipeAll: () => Promise<void>
 
   setStake: (stake: number) => void
   renamePlayer: (id: string, name: string) => void
@@ -36,6 +42,7 @@ interface StoreState {
   drawMatchTeams: (matchId: string) => boolean
   setResult: (matchId: string, winner: Side | null) => void
   finishTournament: () => void
+  deleteArchived: (id: string) => void
 }
 
 const turkishDate = () =>
@@ -61,6 +68,7 @@ export const useStore = create<StoreState>((set, getState) => {
   const persist = () => {
     const { data, history } = getState()
     void savePersisted(data, history)
+    publish(data, history)
   }
 
   return {
@@ -94,6 +102,20 @@ export const useStore = create<StoreState>((set, getState) => {
     },
 
     replaceAll: (next) => getState().commit((d) => Object.assign(d, clone(keepDrawnTeams(d, next)))),
+
+    adopt: (data, history, force = false) => {
+      const s = getState()
+      if (s.hydrated && (force || data.savedAt > s.data.savedAt)) set({ data, history })
+    },
+
+    wipeAll: async () => {
+      // Önce bellek: silme sürerken otomatik yedek eski veriyi geri yazmasın
+      const data = defaultData()
+      set({ data, history: [] })
+      publish(data, [], true)
+      await clearSnapshots()
+      await clearPersisted()
+    },
 
     setStake: (stake) =>
       getState().commit((d) => {
@@ -189,6 +211,11 @@ export const useStore = create<StoreState>((set, getState) => {
         m.winner = winner
         m.stakeAtResult = winner ? (m.stakeAtResult ?? d.stake) : null
         m.playedAt = winner ? Date.now() : null
+      }),
+
+    deleteArchived: (id) =>
+      getState().commit((d) => {
+        d.archive = d.archive.filter((t) => t.id !== id)
       }),
 
     finishTournament: () =>

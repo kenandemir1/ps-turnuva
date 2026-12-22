@@ -5,7 +5,7 @@ import { useBackupStatus } from '../store/autoBackup'
 import { BackupPanel } from './BackupPanel'
 import { btnGhost } from './common'
 
-export function TopBar({ persisted }: { persisted: boolean | null }) {
+export function TopBar({ persisted, onAskPersist }: { persisted: boolean | null; onAskPersist: () => void }) {
   const { data, history, undo } = useStore()
   const { screen, go } = useUi()
   const { okAt, error } = useBackupStatus()
@@ -42,7 +42,9 @@ export function TopBar({ persisted }: { persisted: boolean | null }) {
           ))}
         </nav>
         {persisted === false && (
-          <span className="text-xs px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 mr-1">Kalıcı kayıt izni yok</span>
+          <button className={`${btnGhost} bg-amber-500/15 text-amber-300 text-sm`} onClick={onAskPersist}>
+            Kalıcı kayıt izni ver
+          </button>
         )}
         <button className={btnGhost} onClick={undo} disabled={!history.length}>
           ↶ Geri al

@@ -5,7 +5,7 @@ import { computeStandings } from '../lib/stats'
 import { StakeDialog, btnGhost, btnPrimary, fmtMoney } from '../components/common'
 
 export function Home() {
-  const { data, renamePlayer, startTournament } = useStore()
+  const { data, renamePlayer, startTournament, deleteArchived } = useStore()
   const go = useUi((s) => s.go)
   const [asking, setAsking] = useState(false)
   const active = data.teams.filter((t) => t.active)
@@ -73,6 +73,13 @@ export function Home() {
                       .map((s) => `${s.player.name} ${fmtMoney(s.money, data.currency, true)}`)
                       .join(' · ')}
                   </span>
+                  <button
+                    className="w-10 h-10 shrink-0 rounded-lg text-white/40 active:bg-red-500/30 active:text-white"
+                    onClick={() => confirm(`${t.name} silinsin mi?`) && deleteArchived(t.id)}
+                    aria-label={`${t.name} sil`}
+                  >
+                    ✕
+                  </button>
                 </li>
               )
             })}

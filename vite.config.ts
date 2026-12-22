@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: 'Turnuva',
         description: '2v2 FC turnuva takibi',
         lang: 'tr',
-        display: 'fullscreen',
-        display_override: ['fullscreen', 'standalone'],
+        // PC'de pencere olarak açılsın; iPad'de fullscreen ile aynı görünür
+        display: 'standalone',
         orientation: 'landscape',
         background_color: '#0a0f1e',
         theme_color: '#0a0f1e',

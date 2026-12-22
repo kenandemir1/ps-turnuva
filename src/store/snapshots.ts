@@ -1,4 +1,4 @@
-import { createStore, delMany, entries, get, keys, set } from 'idb-keyval'
+import { clear, createStore, del, delMany, entries, get, keys, set } from 'idb-keyval'
 import type { AppData } from '../types'
 import { withTimeout } from '../lib/timeout'
 import { parseBackup } from './schema'
@@ -56,6 +56,15 @@ export function takeSnapshot(data: AppData): Promise<SnapshotResult> {
   // Hiç dokunulmamış varsayılan veri yedeklenmez
   if (!data.savedAt) return Promise.resolve('empty')
   const run = queue.then(() => withRetry(() => write(data)))
+  queue = run.catch(() => {})
+  return run
+}
+
+export const deleteSnapshot = (id: number) => withRetry(() => del(id, store))
+
+/** Tüm otomatik yedekleri siler. Süren yedekleme bittikten sonra çalışır. */
+export function clearSnapshots(): Promise<void> {
+  const run = queue.then(() => withRetry(() => clear(store)))
   queue = run.catch(() => {})
   return run
 }

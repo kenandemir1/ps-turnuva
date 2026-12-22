@@ -1,6 +1,6 @@
 # PS Turnuva
 
-5 kişilik 2v2 FC turnuvası için iPad uygulaması (PWA). İnternetsiz çalışır, veriler iPad'de kalır.
+5 kişilik 2v2 FC turnuvası için iPad ve PC uygulaması (PWA). İnternetsiz çalışır, veriler cihazda kalır.
 
 ## Kurallar (uygulamada sabit)
 - Tur = 15 maç: 10 ikilinin her biri, karşısına çıkabilecek 3 ikiliyle birer kez.
@@ -19,14 +19,18 @@
 
 Not: veriler, uygulamanın açıldığı adrese bağlıdır. Safari'deki sekme ile ana ekran uygulaması aynı veriyi paylaşmayabilir; hep ana ekran ikonunu kullan.
 
+## PC'de kullanım
+Aynı adresi Chrome, Edge ya da Firefox'ta aç. Chrome/Edge'de adres çubuğundaki yükle simgesiyle ayrı pencere olarak kurulabilir. Birden çok sekme açıksa hepsi eşitlenir. iPad ile PC arasında otomatik eşitleme yok: "Dosyaya kaydet" / "Dosyadan yükle" ile taşınır. Gizli pencerede kullanma, kapanınca veri silinir.
+
 ## Veri güvenliği
 - Her değişiklik anında IndexedDB + localStorage'a yazılır.
 - Otomatik yedek: 10 saniyede bir ve uygulama arka plana geçerken, ayrı bir veritabanına (`ps-turnuva-yedek`). Yazılan yedek geri okunup doğrulanır; değişiklik yoksa tekrarlanmaz. Son 200 yedek tutulur.
 - Açılışta ana kayıt, aynası ve son yedek içinden sağlam olanların en yenisi alınır; ana kayıt bozulur ya da silinirse yedekten kendiliğinden açılır.
 - Üst bardaki "Yedek ✓ saat" düğmesi: yedek listesi, eski bir ana dönme, dosyaya kaydetme / dosyadan yükleme. Yedek alınamazsa düğme kırmızı olur.
 - Otomatik yedekler iPad'in içindedir. Uygulama ya da site verisi silinirse onlar da gider; iPad dışına kopya için "Dosyaya kaydet".
+- Silme: yedek listesinden tek yedek, ana ekrandan arşivdeki turnuva (geri alınabilir), Yedekler → "Verileri sil" ile her şey (yedekler dahil, geri alınamaz).
 - Son 50 durum: "Geri al".
-- `navigator.storage.persist()` istenir; verilmezse üst barda "Kalıcı kayıt izni yok" uyarısı çıkar.
+- `navigator.storage.persist()` istenir; verilmezse üst barda izni yeniden isteyen "Kalıcı kayıt izni ver" düğmesi çıkar.
 - Ekran açık tutma (Wake Lock) desteklenen iPadOS sürümlerinde otomatik.
 
 ## iPad'de yedek testi
@@ -40,7 +44,7 @@ Not: veriler, uygulamanın açıldığı adrese bağlıdır. Safari'deki sekme i
 ## Geliştirme
     npm install
     npm run dev          # http://localhost:5173
-    npx vitest run       # 328 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
+    npx vitest run       # 331 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
     npm run build
 
 ## Yapı

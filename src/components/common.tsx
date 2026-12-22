@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Player, PlayerId } from '../types'
 
 export const btn =
@@ -33,10 +33,15 @@ export function Stars() {
 }
 
 export function Modal({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="rounded-3xl bg-[#111a33] border border-white/15 p-8 min-w-[440px] shadow-2xl"
+        className="rounded-3xl bg-[#111a33] border border-white/15 p-8 min-w-[440px] max-h-[96vh] overflow-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -76,6 +81,7 @@ export function StakeDialog({
           className="flex-1 h-16 rounded-xl bg-white/10 text-center text-4xl font-black outline-none focus:ring-2 ring-sky-400"
           value={v}
           onChange={(e) => setV(e.target.value.replace(/\D/g, ''))}
+          onKeyDown={(e) => e.key === 'Enter' && valid && onConfirm(n)}
         />
         <span className="text-2xl text-white/60">{currency}</span>
         <button className={`${btnGhost} text-2xl w-16 h-16`} onClick={() => setV(String(n + 50))}>

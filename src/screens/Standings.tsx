@@ -18,7 +18,7 @@ export function Standings() {
   const maxPts = Math.max(1, ...st.map((s) => s.points))
 
   return (
-    <div className="max-w-6xl mx-auto p-8 grid grid-cols-[1fr_380px] gap-6">
+    <div className="max-w-6xl mx-auto p-6 xl:p-8 grid grid-cols-[1fr_300px] xl:grid-cols-[1fr_380px] gap-6">
       <section>
         <div className="flex items-center gap-2 mb-5">
           <h2 className="text-4xl font-black mr-auto">Puan durumu</h2>
@@ -35,17 +35,17 @@ export function Standings() {
         </div>
         <div className="space-y-2">
           {st.map((s, i) => (
-            <div key={s.player.id} className={`relative overflow-hidden rounded-2xl border px-6 py-4 flex items-center gap-5 ${i === 0 && s.points ? 'border-amber-300/50 bg-amber-300/10' : 'border-white/10 bg-white/5'}`}>
+            <div key={s.player.id} className={`relative overflow-hidden rounded-2xl border px-4 xl:px-6 py-4 flex items-center gap-3 xl:gap-5 ${i === 0 && s.points ? 'border-amber-300/50 bg-amber-300/10' : 'border-white/10 bg-white/5'}`}>
               <div className="absolute inset-y-0 left-0 bg-sky-400/10" style={{ width: `${(s.points / maxPts) * 100}%` }} />
-              <span className="relative w-10 text-3xl font-black text-white/40">{i + 1}</span>
-              <span className="relative flex-1 text-3xl font-black whitespace-nowrap">
+              <span className="relative w-7 xl:w-10 text-3xl font-black text-white/40">{i + 1}</span>
+              <span className="relative flex-1 min-w-0 truncate text-2xl xl:text-3xl font-black">
                 {s.player.name} {i === 0 && s.points > 0 && '👑'}
               </span>
               <Stat label="O" v={s.played} />
               <Stat label="G" v={s.wins} />
               <Stat label="M" v={s.losses} />
               <Stat label="Puan" v={s.points} big />
-              <span className={`relative w-36 text-right text-2xl font-black ${s.money > 0 ? 'text-emerald-300' : s.money < 0 ? 'text-rose-300' : 'text-white/40'}`}>
+              <span className={`relative w-28 xl:w-36 text-right text-xl xl:text-2xl whitespace-nowrap font-black ${s.money > 0 ? 'text-emerald-300' : s.money < 0 ? 'text-rose-300' : 'text-white/40'}`}>
                 {fmtMoney(s.money, data.currency, true)}
               </span>
             </div>
@@ -103,7 +103,7 @@ export function Standings() {
 
 function Stat({ label, v, big }: { label: string; v: number; big?: boolean }) {
   return (
-    <div className={`relative text-center ${big ? 'w-20' : 'w-12'}`}>
+    <div className={`relative text-center ${big ? 'w-16 xl:w-20' : 'w-9 xl:w-12'}`}>
       <p className="text-[10px] uppercase tracking-widest text-white/40">{label}</p>
       <p className={big ? 'text-4xl font-black' : 'text-xl font-semibold text-white/80'}>{v}</p>
     </div>

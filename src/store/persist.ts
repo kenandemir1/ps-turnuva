@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval'
+import { delMany, get, set } from 'idb-keyval'
 import type { AppData } from '../types'
 import { withTimeout } from '../lib/timeout'
 import { isUsable, migrate } from './schema'
@@ -93,6 +93,17 @@ export function savePersisted(data: AppData, history: AppData[]): Promise<void> 
     })
     .catch((e) => console.error('IndexedDB yazma hatası', e))
   return queue
+}
+
+/** Ana kaydı ve geçmişi siler. Bekleyen yazmalar bittikten sonra çalışır. */
+export function clearPersisted(): Promise<void> {
+  const run = queue.then(async () => {
+    localStorage.removeItem(KEY_STATE)
+    localStorage.removeItem(KEY_HISTORY)
+    await withTimeout(delMany([KEY_STATE, KEY_HISTORY]), IDB_TIMEOUT_MS)
+  })
+  queue = run.catch(() => {})
+  return run
 }
 
 /** Tarayıcıdan verinin silinmemesini iste. */
