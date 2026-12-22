@@ -1,13 +1,15 @@
+import { useState } from 'react'
 import { useStore } from '../store/useStore'
 import { useUi } from '../store/ui'
 import { isRoundComplete, nextMatch } from '../lib/fixture'
 import { computeStandings } from '../lib/stats'
 import { exportBackup } from '../lib/backup'
-import { PairNames, btnGhost, btnPrimary, fmtMoney, nameOf } from '../components/common'
+import { Modal, PairNames, btnGhost, btnPrimary, fmtMoney, nameOf } from '../components/common'
 import type { Match, TeamSnapshot } from '../types'
 
 export function Fixture() {
-  const { data, startNextRound, finishTournament } = useStore()
+  const { data, startNextRound, finishTournament, discardTournament } = useStore()
+  const [resetting, setResetting] = useState(false)
   const { roundIndex, go } = useUi()
   const t = data.tournament
   if (!t) return null
@@ -149,7 +151,36 @@ export function Fixture() {
         <p className="text-xs text-white/40 mt-auto pt-4">
           Galibiyet 3 puan · Maç başı {fmtMoney(data.stake, data.currency)}
         </p>
+        <button className={`${btnGhost} mt-3 text-rose-300`} onClick={() => setResetting(true)}>
+          Sıfırdan başla
+        </button>
       </aside>
+
+      {resetting && (
+        <Modal onClose={() => setResetting(false)}>
+          <div className="w-[460px]">
+            <h2 className="text-2xl font-bold mb-2">Sıfırdan başlansın mı?</h2>
+            <p className="text-white/70 mb-6">
+              Bu turnuvanın bütün turları ve sonuçları silinir, arşive girmez. Oyuncular ve takım havuzu kalır. Vazgeçersen "Geri al" ile
+              dönebilirsin.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button className={btnGhost} onClick={() => setResetting(false)}>
+                Vazgeç
+              </button>
+              <button
+                className={`${btnGhost} text-rose-300`}
+                onClick={() => {
+                  discardTournament()
+                  go('home')
+                }}
+              >
+                Sil ve sıfırdan başla
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 

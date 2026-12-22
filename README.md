@@ -28,6 +28,8 @@ Aynı adresi Chrome, Edge ya da Firefox'ta aç. Chrome/Edge'de adres çubuğunda
 - Açılışta ana kayıt, aynası ve son yedek içinden sağlam olanların en yenisi alınır; ana kayıt bozulur ya da silinirse yedekten kendiliğinden açılır.
 - Üst bardaki "Yedek ✓ saat" düğmesi: yedek listesi, eski bir ana dönme, dosyaya kaydetme / dosyadan yükleme. Yedek alınamazsa düğme kırmızı olur.
 - Otomatik yedekler iPad'in içindedir. Uygulama ya da site verisi silinirse onlar da gider; iPad dışına kopya için "Dosyaya kaydet".
+- Sıfırdan başlama: Fikstür ekranında sağ altta "Sıfırdan başla" (geri alınabilir).
+- Yeni sürüm internet varken kendiliğinden iner ve sayfa yenilenir.
 - Silme: yedek listesinden tek yedek, ana ekrandan arşivdeki turnuva (geri alınabilir), Yedekler → "Verileri sil" ile her şey (yedekler dahil, geri alınamaz).
 - Son 50 durum: "Geri al".
 - `navigator.storage.persist()` istenir; verilmezse üst barda izni yeniden isteyen "Kalıcı kayıt izni ver" düğmesi çıkar.
@@ -44,7 +46,7 @@ Aynı adresi Chrome, Edge ya da Firefox'ta aç. Chrome/Edge'de adres çubuğunda
 ## Geliştirme
     npm install
     npm run dev          # http://localhost:5173
-    npx vitest run       # 331 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
+    npx vitest run       # 332 test: fikstür kuralları (300 seed), para, takım çekimi, yedek ve kurtarma
     npm run build
 
 ## Yapı

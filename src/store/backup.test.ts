@@ -261,6 +261,21 @@ describe('silme', () => {
   })
 })
 
+describe('sıfırdan başlama', () => {
+  it('kapatıp açınca eski turnuva yedekten geri gelmez, geri al ile döner', async () => {
+    const a = await open()
+    a.st().startTournament(200)
+    await a.auto.backupNow()
+    const { tournament } = a.st().data
+    a.st().discardTournament()
+    await flush(a)
+    const b = await open()
+    expect(b.st().data).toMatchObject({ tournament: null, archive: [] })
+    b.st().undo()
+    expect(b.st().data.tournament).toEqual(tournament)
+  })
+})
+
 describe('sekmeler arası', () => {
   it('sadece daha yeni durumu alır, silme duyurusunu her zaman uygular', async () => {
     const a = await open()

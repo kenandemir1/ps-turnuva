@@ -43,6 +43,8 @@ interface StoreState {
   setResult: (matchId: string, winner: Side | null) => void
   finishTournament: () => void
   deleteArchived: (id: string) => void
+  /** Süren turnuvayı arşive koymadan siler; oyuncular ve havuz kalır */
+  discardTournament: () => void
 }
 
 const turkishDate = () =>
@@ -216,6 +218,12 @@ export const useStore = create<StoreState>((set, getState) => {
     deleteArchived: (id) =>
       getState().commit((d) => {
         d.archive = d.archive.filter((t) => t.id !== id)
+      }),
+
+    discardTournament: () =>
+      getState().commit((d) => {
+        d.tournament = null
+        d.stakeConfirmed = false
       }),
 
     finishTournament: () =>
