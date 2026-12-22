@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: #0a0f1e;
+  color: #e8ecf8;
+  font-family: system-ui, -apple-system, "SF Pro Display", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+input { -webkit-user-select: text; user-select: text; }
+.safe { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* ---------- animasyonlar ---------- */
+@keyframes twinkle { 0%,100% { opacity: .15 } 50% { opacity: .8 } }
+.star { opacity: .3; animation: twinkle 4s ease-in-out infinite; }
+
+@keyframes jiggle {
+  0%,100% { transform: translate(0,0) }
+  25% { transform: translate(3px,-4px) }
+  50% { transform: translate(-3px,2px) }
+  75% { transform: translate(2px,3px) }
+}
+.jiggle { animation: jiggle .9s ease-in-out infinite; }
+
+@keyframes rise {
+  0% { transform: translateY(0) scale(1); opacity: 1 }
+  60% { transform: translateY(-140px) scale(1.6); opacity: 1 }
+  100% { transform: translateY(-140px) scale(1.6); opacity: 0 }
+}
+.rise { animation: rise .8s cubic-bezier(.2,.8,.2,1) forwards; }
+
+@keyframes reveal {
+  0% { transform: perspective(800px) rotateX(90deg) scale(.6); opacity: 0 }
+  60% { transform: perspective(800px) rotateX(-8deg) scale(1.05); opacity: 1 }
+  100% { transform: perspective(800px) rotateX(0) scale(1); opacity: 1 }
+}
+.reveal { animation: reveal .7s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+.slide-in { animation: slideIn .45s ease-out both; }
+
+@keyframes fadeUp { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
+.fade-up { animation: fadeUp .5s ease-out both; }
+
+@keyframes glow { 0%,100% { box-shadow: 0 0 0 0 rgba(56,189,248,.0) } 50% { box-shadow: 0 0 40px 4px rgba(56,189,248,.35) } }
+.glow { animation: glow 2.4s ease-in-out infinite; }
+
+@keyframes vsPulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+.vs-pulse { animation: vsPulse 1.6s ease-in-out infinite; }
+
+.ball {
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #dfe6f3 22%, #9aa8c2 60%, #5d6b88 100%);
+  box-shadow: inset -6px -8px 14px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.4);
+}
+.bowl {
+  background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.18), rgba(255,255,255,.04) 60%, rgba(255,255,255,.02));
+  border: 2px solid rgba(255,255,255,.25);
+  box-shadow: inset 0 -20px 40px rgba(120,170,255,.12), 0 30px 60px rgba(0,0,0,.4);
+}
